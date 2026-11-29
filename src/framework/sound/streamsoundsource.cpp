@@ -109,7 +109,7 @@ void StreamSoundSource::setLooping(const bool looping)
 
 void StreamSoundSource::queueBuffers()
 {
-    int queued;
+    int queued = 0;
     alGetSourcei(m_sourceId, AL_BUFFERS_QUEUED, &queued);
     for (int i = 0; i < STREAM_FRAGMENTS - queued; ++i) {
         if (!fillBufferAndQueue(m_buffers[i]->getBufferId()))
@@ -119,7 +119,7 @@ void StreamSoundSource::queueBuffers()
 
 void StreamSoundSource::unqueueBuffers() const
 {
-    int queued;
+    int queued = 0;
     alGetSourcei(m_sourceId, AL_BUFFERS_QUEUED, &queued);
     for (int i = 0; i < queued; ++i) {
         uint32_t buffer;
@@ -198,13 +198,17 @@ bool StreamSoundSource::fillBufferAndQueue(const uint32_t buffer)
 
         alBufferData(buffer, format, bufferData.data(), bytesRead, m_soundFile->getRate());
         ALenum err = alGetError();
-        if (err != AL_NO_ERROR)
-            g_logger.error("Unable to refill audio buffer for '{}': {}", m_soundFile->getName(), alGetString(err));
+        if (err != AL_NO_ERROR) {
+            g_logger.error("Unable to refill audio buffer for '{}' (OpenAL error 0x{:04X})", m_soundFile->getName(), err);
+            return false;
+        }
 
         alSourceQueueBuffers(m_sourceId, 1, &buffer);
         err = alGetError();
-        if (err != AL_NO_ERROR)
-            g_logger.error("Unable to queue audio buffer for '{}': {}", m_soundFile->getName(), alGetString(err));
+        if (err != AL_NO_ERROR) {
+            g_logger.error("Unable to queue audio buffer for '{}' (OpenAL error 0x{:04X})", m_soundFile->getName(), err);
+            return false;
+        }
     }
 
     // return false if there aren't more buffers to fill

@@ -253,14 +253,14 @@ SoundEffect::~SoundEffect()
         //alDeleteAuxiliaryEffectSlots(1, &m_effectSlot);
         const auto err = alGetError();
         if (err != AL_NO_ERROR) {
-            g_logger.error("Error while deleting sound effect: {}", alGetString(err));
+            g_logger.error("Error while deleting sound effect (OpenAL error 0x{:04X})", err);
         }
     }
     if (m_effectSlot != 0) {
         alDeleteAuxiliaryEffectSlots(1, &m_effectSlot);
         const auto err = alGetError();
         if (err != AL_NO_ERROR) {
-            g_logger.error("Error while deleting sound aux effect slot: {}", alGetString(err));
+            g_logger.error("Error while deleting sound aux effect slot (OpenAL error 0x{:04X})", err);
         }
     }
 }

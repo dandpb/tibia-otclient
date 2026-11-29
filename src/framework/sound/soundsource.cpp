@@ -181,7 +181,7 @@ void SoundSource::setEffect(const SoundEffectPtr soundEffect)
     alSource3i(m_sourceId, AL_AUXILIARY_SEND_FILTER, static_cast<ALint>(soundEffect->m_effectSlot), 0, AL_FILTER_NULL);
     const ALenum err = alGetError();
     if (err != AL_NO_ERROR) {
-        g_logger.error("Failed to set effect on source: {}", alGetString(err));
+        g_logger.error("Failed to set effect on source (OpenAL error 0x{:04X})", err);
     }
 }
 
@@ -193,7 +193,7 @@ void SoundSource::removeEffect()
             alSource3i(m_sourceId, AL_AUXILIARY_SEND_FILTER, AL_EFFECTSLOT_NULL, 0, AL_FILTER_NULL);
             const ALenum err = alGetError();
             if (err != AL_NO_ERROR) {
-                g_logger.error("Failed to remove effect on source: {}", alGetString(err));
+                g_logger.error("Failed to remove effect on source (OpenAL error 0x{:04X})", err);
             }
         }
     }

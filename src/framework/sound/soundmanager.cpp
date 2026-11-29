@@ -77,14 +77,19 @@ void SoundManager::init()
 
     m_context = alcCreateContext(m_device, nullptr);
     if (!m_context) {
-        g_logger.error(fmt::format("unable to create audio context: {}", alcGetString(m_device, alcGetError(m_device))));
+        g_logger.error("Unable to create audio context (OpenAL error 0x{:04X})", alcGetError(m_device));
         alcCloseDevice(m_device);
         m_device = nullptr;
         return;
     }
 
     if (alcMakeContextCurrent(m_context) != ALC_TRUE) {
-        g_logger.error(fmt::format("unable to make context current: {}", alcGetString(m_device, alcGetError(m_device))));
+        g_logger.error("Unable to make audio context current (OpenAL error 0x{:04X})", alcGetError(m_device));
+        alcDestroyContext(m_context);
+        alcCloseDevice(m_device);
+        m_context = nullptr;
+        m_device = nullptr;
+        return;
     }
 
     refreshProtocolSoundSettings();
@@ -316,14 +321,19 @@ void SoundManager::restartAudioDevice(const std::string& targetDevice)
 
     m_context = alcCreateContext(m_device, nullptr);
     if (!m_context) {
-        g_logger.error(fmt::format("unable to create audio context: {}", alcGetString(m_device, alcGetError(m_device))));
+        g_logger.error("Unable to create audio context (OpenAL error 0x{:04X})", alcGetError(m_device));
         alcCloseDevice(m_device);
         m_device = nullptr;
         return;
     }
 
     if (alcMakeContextCurrent(m_context) != ALC_TRUE) {
-        g_logger.error(fmt::format("unable to make context current: {}", alcGetString(m_device, alcGetError(m_device))));
+        g_logger.error("Unable to make audio context current (OpenAL error 0x{:04X})", alcGetError(m_device));
+        alcDestroyContext(m_context);
+        alcCloseDevice(m_device);
+        m_context = nullptr;
+        m_device = nullptr;
+        return;
     }
 
     refreshProtocolSoundSettings();
@@ -331,6 +341,9 @@ void SoundManager::restartAudioDevice(const std::string& targetDevice)
 
 void SoundManager::preload(std::string filename)
 {
+    if (!m_context)
+        return;
+
     filename = resolveSoundFile(filename);
 
     const auto it = m_buffers.find(filename);
@@ -351,7 +364,7 @@ void SoundManager::preload(std::string filename)
 
 SoundSourcePtr SoundManager::play(const std::string& fn, const float fadetime, float gain, float pitch)
 {
-    if (!m_audioEnabled)
+    if (!isAudioEnabled())
         return nullptr;
 
     ensureContext();

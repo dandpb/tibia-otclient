@@ -67,7 +67,7 @@ if ENABLE_SERVERS then
         -- Canary bots with cast (WSL)
         ["http://127.0.0.1:8080/login.php"] = {
             port = 8080,
-            protocol = 1500,
+            protocol = 1525,
             httpLogin = true,
             useAuthenticator = false
         },

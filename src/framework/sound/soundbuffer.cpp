@@ -58,7 +58,7 @@ bool SoundBuffer::fillBuffer(const ALenum sampleFormat, const std::vector<char>&
     alBufferData(m_bufferId, sampleFormat, data.data(), size, rate);
     const ALenum err = alGetError();
     if (err != AL_NO_ERROR) {
-        g_logger.error("Unable to fill audio buffer data: {}", alGetString(err));
+        g_logger.error("Unable to fill audio buffer data (OpenAL error 0x{:04X})", err);
         return false;
     }
     return true;
