@@ -32,4 +32,4 @@ Reference: `docs/client-assets-auto-install.md`
 - Reusable framework code is documented at `src/framework/AGENTS.md`.
 - Tibia protocol/game code is documented at `src/client/AGENTS.md`.
 - Lua/OTUI feature modules are documented at `modules/AGENTS.md`.
-- Use CMake presets from this repository; `windows-tests` is the canonical Windows test preset. Preserve the current checkout's user changes in `init.lua`.
+- For Windows builds, tests and executable replacement, read the [CMake guide](<docs/building/windows-(cmake).md>). The canonical test preset is `windows-tests`. Preserve local `init.lua` settings.

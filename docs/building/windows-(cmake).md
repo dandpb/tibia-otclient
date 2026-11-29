@@ -58,4 +58,11 @@ git clone --depth 1 https://github.com/opentibiabr/otclient.git
 
 - After the cmake cache is successfully generated, you can compile the otclient by going to the menu **Build** and choose **Build All**.
 
+## 5. Verify the Windows executable
+
+- Inspect the output path in the CMake cache. With `TOGGLE_BIN_FOLDER=ON`, the executable is under the build tree. A desktop shortcut may still use an older executable in the repository root.
+- If a unity build reports no work after a C++ change, verify that the build directory belongs to the checkout. Rebuild the generated artifacts with `cmake --build <build-dir> --clean-first` and run the tests before replacing the installed executable.
+- Launch the tested binary with a working directory that contains `init.lua` and the runtime data. Use `--user-dir=<qa-directory>` for an isolated profile. When updating a local server preset, check the protocol in the saved profile as well as in `init.lua`.
+- When installing a new binary, preserve the previous executable and verify that the file opened by the shortcut has the same hash as the tested build.
+
 ---
