@@ -596,6 +596,18 @@ Found a bug? Please create an issue in our **[bug tracker](https://github.com/me
 | Canary (14.00 ~ 14.12) | OpenTibiaBr | [See Wiki](https://github.com/opentibiabr/otclient/wiki/Tutorial-to-use-OTC-in-Canary-main) | ✅ |
 | Canary (15.00 ~ 15.25) | OpenTibiaBr | [See Wiki](https://github.com/opentibiabr/otclient/wiki/Tutorial-to-use-OTC-in-Canary-main) | ✅ |
 
+### Canary 15.25 on WSL
+
+The fork includes an HTTP login preset for `http://127.0.0.1:8080/login.php`
+with protocol `1525`. Update an existing saved server entry to `1525` if it
+still uses `1500`. Use the [asset setup guide](docs/client-assets-auto-install.md)
+and [Canary client guide](https://github.com/dandpb/canary-bots-with-cast/blob/main/deployment/client/README.md)
+to install assets and open `@cast` or `@livestream`.
+
+The client can open the map without an OpenAL context. The
+[Windows build guide](<docs/building/windows-(cmake).md#audio-and-cast-smoke-test>)
+describes both audio checks.
+
 ---
 
 ## <a id="license"></a>©️ License

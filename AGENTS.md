@@ -33,3 +33,4 @@ Reference: `docs/client-assets-auto-install.md`
 - Tibia protocol/game code is documented at `src/client/AGENTS.md`.
 - Lua/OTUI feature modules are documented at `modules/AGENTS.md`.
 - For Windows builds, tests and executable replacement, read the [CMake guide](<docs/building/windows-(cmake).md>). The canonical test preset is `windows-tests`. Preserve local `init.lua` settings.
+- For changes to OpenAL startup or playback, run both [audio smoke scenarios](<docs/building/windows-(cmake).md#audio-and-cast-smoke-test>). For changes to the Canary preset or login, read the [15.25 setup](README.md#canary-1525-on-wsl).

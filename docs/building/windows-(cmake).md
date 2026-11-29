@@ -47,7 +47,8 @@ Execute the following command in _Powershell_ with Administrator permission to s
 ## 3. Download the source code
 ```powershell
 cd C:\
-git clone --depth 1 https://github.com/opentibiabr/otclient.git
+git clone --branch main https://github.com/dandpb/tibia-otclient.git
+cd tibia-otclient
 ```
 
 ## 4. Build
@@ -60,9 +61,17 @@ git clone --depth 1 https://github.com/opentibiabr/otclient.git
 
 ## 5. Verify the Windows executable
 
+- Use the `windows-tests` preset for native tests. For a separate release configuration with `OTCLIENT_BUILD_TESTS=ON` and the vcpkg `tests` feature, point CTest at that build directory and pass its configuration, for example `ctest --test-dir build/windows-release-tests -C RelWithDebInfo --output-on-failure`.
 - Inspect the output path in the CMake cache. With `TOGGLE_BIN_FOLDER=ON`, the executable is under the build tree. A desktop shortcut may still use an older executable in the repository root.
 - If a unity build reports no work after a C++ change, verify that the build directory belongs to the checkout. Rebuild the generated artifacts with `cmake --build <build-dir> --clean-first` and run the tests before replacing the installed executable.
 - Launch the tested binary with a working directory that contains `init.lua` and the runtime data. Use `--user-dir=<qa-directory>` for an isolated profile. When updating a local server preset, check the protocol in the saved profile as well as in `init.lua`.
 - When installing a new binary, preserve the previous executable and verify that the file opened by the shortcut has the same hash as the tested build.
+
+### Audio and cast smoke test
+
+Use a running [Canary 15.25 server](https://github.com/dandpb/canary-bots-with-cast/blob/main/deployment/client/README.md) and matching `data/things/1525/` and `data/sounds/1525/` assets. Use a separate `--user-dir` for each run.
+
+1. With the default output device, open `@cast` and play an in-game sound. Confirm the live map and audio.
+2. In a temporary PowerShell session, set `$env:ALSOFT_DRIVERS = 'nosuch_canary_test_driver'` before launching the test client. Open `@livestream` or `@cast` and trigger the same sound. Confirm the map still opens and the client stays usable. Close that PowerShell session after the test.
 
 ---
