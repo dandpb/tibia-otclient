@@ -681,7 +681,7 @@ function WheelOfDestiny.removePoint(index, points)
   end
 end
 
-function WheelOfDestiny.onDestinyWheel(playerId, canView, changeState, vocationId, points, scrollPoints, pointInvested, usedPromotionScrolls, equipedGems, atelierGems, basicUpgraded, supremeUpgraded, earnedFromAchievements)
+function WheelOfDestiny.onDestinyWheel(playerId, canView, changeState, vocationId, points, scrollPoints, pointInvested, usedPromotionScrolls, equipedGems, atelierGems, basicUpgraded, supremeUpgraded, earnedFromAchievements, promotionScrollBonuses)
   if not table.isIn({1, 2, 3, 4, 5}, vocationId) then
     local cancelFunc = function()
       if openWheel then
@@ -720,7 +720,7 @@ function WheelOfDestiny.onDestinyWheel(playerId, canView, changeState, vocationI
   wheelWindow.lesserFragmentPanel.gold:setText(lesserFragment)
   wheelWindow.greaterFragmentPanel.gold:setText(greaterFragment)
 
-  WheelOfDestiny.create(playerId, canView, changeState, vocationId, points, scrollPoints, pointInvested, usedPromotionScrolls, equipedGems, atelierGems, basicUpgraded, supremeUpgraded, earnedFromAchievements)
+  WheelOfDestiny.create(playerId, canView, changeState, vocationId, points, scrollPoints, pointInvested, usedPromotionScrolls, equipedGems, atelierGems, basicUpgraded, supremeUpgraded, earnedFromAchievements, promotionScrollBonuses)
 
   if GemAtelier and gemAtelierWindow and gemAtelierWindow:isVisible() then
     if GemAtelier.setupVesselPanel then
@@ -1821,7 +1821,7 @@ function WheelOfDestiny.configureSummary()
 
 end
 
-function WheelOfDestiny.create(playerId, canView, changeState, vocationId, points, scrollPoints, pointInvested, usedPromotionScrolls, equipedGems, atelierGems, basicUpgraded, supremeUpgraded, earnedFromAchievements)
+function WheelOfDestiny.create(playerId, canView, changeState, vocationId, points, scrollPoints, pointInvested, usedPromotionScrolls, equipedGems, atelierGems, basicUpgraded, supremeUpgraded, earnedFromAchievements, promotionScrollBonuses)
   WheelOfDestiny.playerId = playerId
   WheelOfDestiny.canView = canView
   WheelOfDestiny.changeState = changeState
@@ -1830,6 +1830,7 @@ function WheelOfDestiny.create(playerId, canView, changeState, vocationId, point
   WheelOfDestiny.levelPoints = points
   WheelOfDestiny.scrollPoints = scrollPoints
   WheelOfDestiny.usedPromotionScrolls = usedPromotionScrolls
+  WheelOfDestiny.promotionScrollBonuses = promotionScrollBonuses or {}
   WheelOfDestiny.equipedGems = normalizeEquipedGems(equipedGems)
   WheelOfDestiny.atelierGems = atelierGems
   
@@ -2750,7 +2751,8 @@ function WheelOfDestiny.onConfirmCreatePreset()
   local pointsInvested = dataCopy.availablePoints - (WheelOfDestiny.extraGemPoints + WheelOfDestiny.scrollPoints)
   
   -- Use basePoints to let create() calculate properly  -- Always use character's actual gem data, never from imported preset
-  WheelOfDestiny.create(WheelOfDestiny.playerId, WheelOfDestiny.canView, WheelOfDestiny.changeState, WheelOfDestiny.vocationId, basePoints, WheelOfDestiny.scrollPoints, dataCopy.pointInvested, WheelOfDestiny.usedPromotionScrolls, dataCopy.equipedGems, currentAtelierGems, currentBasicMods, currentSupremeMods)
+  WheelOfDestiny.create(WheelOfDestiny.playerId, WheelOfDestiny.canView, WheelOfDestiny.changeState, WheelOfDestiny.vocationId, basePoints, WheelOfDestiny.scrollPoints, dataCopy.pointInvested, WheelOfDestiny.usedPromotionScrolls, dataCopy.equipedGems, currentAtelierGems, currentBasicMods, currentSupremeMods,
+    WheelOfDestiny.fromAchievementType, WheelOfDestiny.promotionScrollBonuses)
   
   -- Update gem atelier vessel panel after create() has set the new gems
   if GemAtelier and gemAtelierWindow and gemAtelierWindow:isVisible() then
@@ -3090,7 +3092,8 @@ function WheelOfDestiny.onPresetClick(list, selection, oldSelection)
   WheelOfDestiny.currentPreset.equipedGems = oldGems
   local pointsInvested = presetData.availablePoints - (WheelOfDestiny.extraGemPoints + WheelOfDestiny.scrollPoints)
 
-  WheelOfDestiny.create(WheelOfDestiny.playerId, WheelOfDestiny.canView, WheelOfDestiny.changeState, WheelOfDestiny.vocationId, pointsInvested, WheelOfDestiny.scrollPoints, presetData.pointInvested, WheelOfDestiny.usedPromotionScrolls, presetData.equipedGems, WheelOfDestiny.atelierGems, WheelOfDestiny.basicModsUpgrade, WheelOfDestiny.supremeModsUpgrade)
+  WheelOfDestiny.create(WheelOfDestiny.playerId, WheelOfDestiny.canView, WheelOfDestiny.changeState, WheelOfDestiny.vocationId, pointsInvested, WheelOfDestiny.scrollPoints, presetData.pointInvested, WheelOfDestiny.usedPromotionScrolls, presetData.equipedGems, WheelOfDestiny.atelierGems, WheelOfDestiny.basicModsUpgrade, WheelOfDestiny.supremeModsUpgrade,
+    WheelOfDestiny.fromAchievementType, WheelOfDestiny.promotionScrollBonuses)
   
   -- Update gem atelier vessel panel after create() has set the new gems
   if GemAtelier and gemAtelierWindow and gemAtelierWindow:isVisible() then
@@ -3469,13 +3472,17 @@ end
 
 function WheelOfDestiny.setupPointsTooltip()
   local tooltip = tr(WheelPointTooltip, WheelOfDestiny.levelPoints, WheelOfDestiny.extraGemPoints, WheelOfDestiny.scrollPoints)
-  if WheelOfDestiny.scrollPoints > 0 then
-    tooltip = tooltip .. "\nYou have received bonus promotion points by using the following items: "
-    for k, v in pairs(WheelOfDestiny.usedPromotionScrolls) do
-      local item = Item.create(k)
-      local marketData = item:getMarketData()
-      if marketData then
-        tooltip = tooltip .. "\n" .. string.format("%s (%s points)", marketData.name, v)
+  if #WheelOfDestiny.usedPromotionScrolls > 0 then
+    tooltip = tooltip .. "\nYou have received bonus promotion points by using the following items:"
+    for _, itemId in ipairs(WheelOfDestiny.usedPromotionScrolls) do
+      local name = g_things.getCyclopediaItemName(itemId)
+      if name == '' then
+        name = string.format('Item #%d', itemId)
+      end
+      local bonus = WheelOfDestiny.promotionScrollBonuses[itemId]
+      tooltip = tooltip .. "\n" .. name
+      if bonus ~= nil then
+        tooltip = tooltip .. string.format(" (%d points)", bonus)
       end
     end
   end

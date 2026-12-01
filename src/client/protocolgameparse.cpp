@@ -7371,7 +7371,8 @@ void ProtocolGame::parseOpenWheelWindow(const InputMessagePtr& msg)
             playerId, canView, 0, 0, 0, 0,
             std::vector<uint16_t>(), std::vector<uint16_t>(),
             std::vector<uint16_t>(), std::vector<GemData>(),
-            std::map<uint8_t, uint8_t>(), std::map<uint8_t, uint8_t>(), 0);
+            std::map<uint8_t, uint8_t>(), std::map<uint8_t, uint8_t>(), 0,
+            std::map<uint16_t, uint8_t>());
         return;
     }
 
@@ -7389,7 +7390,7 @@ void ProtocolGame::parseOpenWheelWindow(const InputMessagePtr& msg)
         static_cast<int>(points),
         static_cast<int>(extraPoints)));
 
-    // Points por slot (37 slots fixos, igual ao servidor de 0 a 36)
+    // Canary sends the 36 slots in order, from 1 through 36.
     std::vector<uint16_t> pointInvested;
     pointInvested.reserve(36);
 
@@ -7407,32 +7408,21 @@ void ProtocolGame::parseOpenWheelWindow(const InputMessagePtr& msg)
 
     // Promotion scrolls
     std::vector<uint16_t> usedPromotionScrolls;
+    std::map<uint16_t, uint8_t> promotionScrollBonuses;
     uint16_t scrollCount = msg->getU16();
     g_logger.debug(fmt::format("[Wheel C++ Parse] scrollCount={}", static_cast<int>(scrollCount)));
 
     for (uint16_t i = 0; i < scrollCount; ++i) {
-        uint16_t itemId = msg->getU16();
-        // Em protocolos 1500+ o servidor envia 1 byte extra (extraPoints)
-        uint8_t extraPoints = 0;
-        if (g_game.getProtocolVersion() >= 1500 && msg->getUnreadSize() > 0) {
-            extraPoints = msg->getU8();
-        }
+        const uint16_t itemId = msg->getU16();
+        if (g_game.getProtocolVersion() >= 1500)
+            promotionScrollBonuses.emplace(itemId, msg->getU8());
         usedPromotionScrolls.push_back(itemId);
-
-        g_logger.debug(fmt::format("  [Scroll {}] id={} extraPoints={}",
-            static_cast<int>(i),
-            static_cast<int>(itemId),
-            static_cast<int>(extraPoints)));
     }
 
-    uint8_t hasMonkQuest = 0;
-    if (g_game.getFeature(Otc::GameVocationMonk) && msg->getUnreadSize() > 0) {
-        hasMonkQuest = msg->getU8();
-        g_logger.debug(fmt::format("[Wheel C++ Parse] hasMonkQuest lido (valor={})", static_cast<int>(hasMonkQuest)));
-    }
-    if (g_game.getFeature(Otc::GameTaskboard)) {
-        msg->getU16(); // getExtraPointsFromHuntingTaskShop
-    }
+    if (g_game.getFeature(Otc::GameVocationMonk))
+        msg->getU8(); // Legacy Monk bonus, or the quest flag on newer layouts.
+    if (g_game.getFeature(Otc::GameTaskboard))
+        msg->getU16(); // The Canary 15.25 total above already includes this bonus.
     // Gems ativas (equipadas)
     std::vector<uint16_t> equipedGems;
     uint8_t activeGemCount = msg->getU8();
@@ -7500,37 +7490,12 @@ void ProtocolGame::parseOpenWheelWindow(const InputMessagePtr& msg)
             static_cast<int>(i), static_cast<int>(pos), static_cast<int>(val)));
     }
 
-    // Campo adicional (desde Canary 15.10+)
-    if (g_game.getProtocolVersion() >= 1510 && msg->getUnreadSize() >= 1) {
-        uint8_t earnedFromAchievements = msg->getU8();
-        g_logger.debug(fmt::format("[Wheel C++ Parse] earnedFromAchievements={}", static_cast<int>(earnedFromAchievements)));
-    }
-
-    // Verifica se sobraram bytes após o parse
-    const uint16_t unread = msg->getUnreadSize();
-    if (unread > 0) {
-        std::ostringstream hexDump;
-        hexDump << std::hex << std::setfill('0');
-        std::vector<uint8_t> leftover;
-
-        // Lê os bytes restantes sem estourar o buffer
-        for (uint16_t i = 0; i < unread; ++i) {
-            uint8_t b = msg->getU8();
-            leftover.push_back(b);
-            hexDump << std::setw(2) << static_cast<int>(b) << " ";
-        }
-
-        // Log detalhado
-        g_logger.warning(fmt::format("[Wheel C++ Parse] Restaram {} bytes após parseOpenWheelWindow (descartados).", unread));
-        g_logger.warning(fmt::format("[Wheel C++ Parse] Bytes extras (hex): {}", hexDump.str()));
-    }
-
-    // Callback Lua
+    // The last supreme modifier ends the Wheel. A frame may contain more opcodes.
     g_lua.callGlobalField("g_game", "onDestinyWheel",
         playerId, canView, changeState, vocationId,
         points, extraPoints, pointInvested,
         usedPromotionScrolls, equipedGems, atelierGems,
-        basicUpgraded, supremeUpgraded, 0 // earnedFromAchievements placeholder
+        basicUpgraded, supremeUpgraded, 0, promotionScrollBonuses
     );
 }
 

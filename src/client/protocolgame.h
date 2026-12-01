@@ -200,6 +200,7 @@ protected:
     void onSend() override;
 
     friend class Game;
+    friend class ProtocolGameWheelTest;
 
 public:
     void addPosition(const OutputMessagePtr& msg, const Position& position);

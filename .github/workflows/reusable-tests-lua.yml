@@ -35,3 +35,6 @@ jobs:
 
       - name: Test spectator session automation policy
         run: luajit tests/lua/game_bot_spectator_test.lua
+
+      - name: Test Wheel promotion point tooltips
+        run: luajit tests/lua/wheel_points_tooltip_test.lua
