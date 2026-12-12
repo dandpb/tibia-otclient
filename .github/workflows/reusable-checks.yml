@@ -28,6 +28,9 @@ jobs:
       - name: Run yamllint
         run: yamllint -c .yamllint.yaml .github
 
+      - name: Validate required check decisions
+        run: python3 -B tools/qa/check.py decisions
+
       - name: Run analysis with reviewdog
         if: github.event.pull_request != null && github.event.pull_request.head.repo.full_name == github.repository
         env:

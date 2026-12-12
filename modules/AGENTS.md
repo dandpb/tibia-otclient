@@ -27,7 +27,7 @@ modules/
 
 - Declare dependencies in `.otmod`; keep `@onLoad`/`@onUnload` balanced and unregister callbacks on unload.
 - OTUI uses exactly two spaces per nesting level; preserve existing style and widget anchor conventions.
-- Lua CI compiles scripts for syntax only; behavioral coverage is narrow, so manually trace lifecycle and protocol paths.
+- Lua CI compiles scripts and runs the spectator session and Wheel tooltip regressions. Manually trace lifecycle and protocol changes outside those scenarios.
 
 ## ANTI-PATTERNS
 
@@ -41,7 +41,7 @@ modules/
 ```text
 cmake --preset windows-tests
 cmake --build --preset windows-tests
-ctest --preset windows-tests
+python -B tools/qa/check.py
 ```
 
-For Lua-only changes, run the repository CI-equivalent syntax compilation over `data/`, `modules/`, and `mods/` with LuaJIT.
+For Lua-only changes, run `python tools/qa/check.py lua` with LuaJIT on PATH. See the [quality checks](../docs/qa.md) for native presets and failure diagnostics.

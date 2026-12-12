@@ -4,68 +4,10 @@ on:
   workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - "src/**"
-      - "tests/**"
-      - "cmake/**"
-      - "android/**"
-      - "browser/**"
-      - "data/**"
-      - "mods/**"
-      - "modules/**"
-      - "tools/**"
-      - "vc18/**"
-      - "vcpkg.json"
-      - "vcpkg-configuration.json"
-      - "overlay-ports/**"
-      - "CMakeLists.txt"
-      - "CMakePresets.json"
-      - "Dockerfile"
-      - "Dockerfile.browser"
-      - "Dockerfile.browser.sh"
-      - "build_luajit_android.sh"
-      - "setup_android_deps.sh"
-      - "init.lua"
-      - "otclientrc.lua"
-      - "cacert.pem"
-      - "config.ini"
-      - ".dockerignore"
-      - ".yamllint.yaml"
-      - ".reviewdog.yml"
-      - ".github/workflows/**"
   merge_group:
   push:
     branches:
       - main
-    paths:
-      - "src/**"
-      - "tests/**"
-      - "cmake/**"
-      - "android/**"
-      - "browser/**"
-      - "data/**"
-      - "mods/**"
-      - "modules/**"
-      - "tools/**"
-      - "vc18/**"
-      - "vcpkg.json"
-      - "vcpkg-configuration.json"
-      - "overlay-ports/**"
-      - "CMakeLists.txt"
-      - "CMakePresets.json"
-      - "Dockerfile"
-      - "Dockerfile.browser"
-      - "Dockerfile.browser.sh"
-      - "build_luajit_android.sh"
-      - "setup_android_deps.sh"
-      - "init.lua"
-      - "otclientrc.lua"
-      - "cacert.pem"
-      - "config.ini"
-      - ".dockerignore"
-      - ".yamllint.yaml"
-      - ".reviewdog.yml"
-      - ".github/workflows/**"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -77,12 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
     outputs:
-      compile: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group') && 'true' || steps.filter.outputs.compile }}
-      macos: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group') && 'true' || steps.filter.outputs.macos }}
-      android: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group') && 'true' || steps.filter.outputs.android }}
-      docker: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group') && 'true' || steps.filter.outputs.docker }}
-      browser: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group') && 'true' || steps.filter.outputs.browser }}
+      scopes: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group') && '["compile","macos","android","docker","browser"]' || steps.filter.outputs.changes }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -95,7 +34,18 @@ jobs:
         uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36
         with:
           filters: |
+            scripts:
+              - "data/**"
+              - "mods/**"
+              - "modules/**"
+              - "tools/**"
+              - "init.lua"
+              - "otclientrc.lua"
+              - "cacert.pem"
+              - "config.ini"
+              - ".github/workflows/**"
             compile:
+              - "tools/qa/**"
               - "src/**"
               - "tests/**"
               - "cmake/**"
@@ -168,7 +118,8 @@ jobs:
 
   checks:
     name: Fast Checks
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    needs: changes
+    if: needs.changes.outputs.scopes != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     permissions:
       contents: read
       checks: write
@@ -177,8 +128,9 @@ jobs:
     secrets: inherit
 
   tests-lua:
-    name: Lua Syntax
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    name: Lua Syntax and Behavior
+    needs: changes
+    if: needs.changes.outputs.scopes != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     permissions:
       contents: read
     uses: ./.github/workflows/reusable-tests-lua.yml
@@ -187,7 +139,7 @@ jobs:
   build-linux:
     name: Build - Linux
     needs: [changes, checks, tests-lua]
-    if: needs.changes.outputs.compile == 'true' && needs.checks.result == 'success' && needs.tests-lua.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    if: contains(fromJSON(needs.changes.outputs.scopes || '[]'), 'compile')
     permissions:
       contents: read
       packages: read
@@ -197,7 +149,7 @@ jobs:
   build-windows:
     name: Build - Windows
     needs: [changes, checks, tests-lua]
-    if: needs.changes.outputs.compile == 'true' && needs.checks.result == 'success' && needs.tests-lua.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    if: contains(fromJSON(needs.changes.outputs.scopes || '[]'), 'compile')
     permissions:
       contents: read
       packages: read
@@ -207,7 +159,7 @@ jobs:
   build-macos:
     name: Build - macOS
     needs: [changes, checks, tests-lua]
-    if: needs.changes.outputs.macos == 'true' && needs.checks.result == 'success' && needs.tests-lua.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    if: contains(fromJSON(needs.changes.outputs.scopes || '[]'), 'macos')
     permissions:
       contents: read
       pull-requests: read
@@ -217,7 +169,7 @@ jobs:
   build-android-apk:
     name: Build - Android APK
     needs: [changes, checks, tests-lua]
-    if: needs.changes.outputs.android == 'true' && needs.checks.result == 'success' && needs.tests-lua.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    if: contains(fromJSON(needs.changes.outputs.scopes || '[]'), 'android')
     permissions:
       contents: read
       pull-requests: read
@@ -227,7 +179,7 @@ jobs:
   build-docker:
     name: Build - Docker
     needs: [changes, checks, tests-lua]
-    if: needs.changes.outputs.docker == 'true' && needs.checks.result == 'success' && needs.tests-lua.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    if: contains(fromJSON(needs.changes.outputs.scopes || '[]'), 'docker')
     permissions:
       contents: read
       packages: write
@@ -240,8 +192,24 @@ jobs:
   build-browser:
     name: Build - Browser
     needs: [changes, checks, tests-lua]
-    if: needs.changes.outputs.browser == 'true' && needs.checks.result == 'success' && needs.tests-lua.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    if: contains(fromJSON(needs.changes.outputs.scopes || '[]'), 'browser')
     permissions:
       contents: read
     uses: ./.github/workflows/reusable-build-browser.yml
     secrets: inherit
+
+  quality:
+    name: OTClient quality
+    if: always() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    needs: [changes, checks, tests-lua, build-linux, build-windows, build-macos, build-android-apk, build-docker, build-browser]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify jobs selected for this revision
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: python3 tools/qa/quality.py

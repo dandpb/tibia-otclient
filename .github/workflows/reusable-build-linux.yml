@@ -114,7 +114,7 @@ jobs:
 
       - name: Run CTest
         if: matrix.buildtype == 'linux-debug'
-        run: ctest --test-dir build/${{ matrix.buildtype }} --output-on-failure --parallel 2
+        run: python3 tools/qa/check.py native --test-dir build/${{ matrix.buildtype }}
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
