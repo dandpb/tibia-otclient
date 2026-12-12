@@ -1,4 +1,7 @@
 #include <gtest/gtest.h>
+#include <charconv>
+#include <filesystem>
+#include <fstream>
 #include <iterator>
 
 #include "client/game.h"
@@ -20,9 +23,27 @@ void addWheelHeader(OutputMessage& packet, bool canView)
     packet.addU8(canView ? 1 : 0);
 }
 
-// Mirrors Canary PlayerWheel::sendOpenWheelWindow, addPromotionScrolls,
-// addGems and addGradeModifiers for a promoted monk with a completed quest.
-void addMonkWheel(OutputMessage& packet, uint16_t protocolVersion)
+// Canary checks this exact payload against its production serializer.
+void addCurrentMonkWheel(OutputMessage& packet)
+{
+    const auto path = std::filesystem::path(__FILE__).parent_path() / "contracts" / "wheel-1525.hex";
+    std::ifstream file(path);
+    std::string hex;
+    ASSERT_TRUE(std::getline(file, hex)) << "Missing or empty Wheel contract: " << path;
+    constexpr size_t payloadBytes = 245;
+    ASSERT_EQ(hex.size(), 2 * payloadBytes) << path;
+    ASSERT_EQ(file.peek(), std::ifstream::traits_type::eof()) << "Expected a single hex line in " << path;
+    for (size_t i = 0; i < hex.size(); i += 2) {
+        uint8_t byte = 0;
+        const auto* first = hex.data() + i;
+        const auto result = std::from_chars(first, first + 2, byte, 16);
+        ASSERT_TRUE(result.ec == std::errc{} && result.ptr == first + 2) << "Invalid hex at offset " << i;
+        packet.addU8(byte);
+    }
+}
+
+// Historical Canary 15.13 (3d14df709) used a single quest-bonus byte.
+void addLegacyMonkWheel(OutputMessage& packet)
 {
     addWheelHeader(packet, true);
     packet.addU8(1); // Can redistribute points.
@@ -34,12 +55,7 @@ void addMonkWheel(OutputMessage& packet, uint16_t protocolVersion)
     packet.addU16(1);
     packet.addU16(43946); // Abridged promotion scroll.
     packet.addU8(3);
-    if (protocolVersion == 1525) {
-        packet.addU8(1);
-        packet.addU16(10);
-    } else {
-        packet.addU8(10); // Canary 15.13 (3d14df709), one quest-bonus byte.
-    }
+    packet.addU8(10);
 
     packet.addU8(1); // One active gem, at index zero in the revealed list.
     packet.addU16(0);
@@ -167,16 +183,16 @@ private:
 TEST_F(ProtocolGameWheelTest, CurrentWheelAloneDeliversAllFields)
 {
     OutputMessage packet;
-    addMonkWheel(packet, 1525);
+    ASSERT_NO_FATAL_FAILURE(addCurrentMonkWheel(packet));
     parse(packet, 1525);
     checkMonkWheel();
     runLua("assert(#events == 1)");
 }
 
-TEST_F(ProtocolGameWheelTest, CurrentWheelFollowedByWorldTimeDeliversBothUpdates)
+TEST_F(ProtocolGameWheelTest, Canary1525WheelFollowedByWorldTimeDeliversBothUpdates)
 {
     OutputMessage packet;
-    addMonkWheel(packet, 1525);
+    ASSERT_NO_FATAL_FAILURE(addCurrentMonkWheel(packet));
     addWorldTime(packet);
     parse(packet, 1525);
     checkMonkWheel();
@@ -203,7 +219,7 @@ TEST_F(ProtocolGameWheelTest, DeniedWheelStillDeliversFollowingWorldTime)
 TEST_F(ProtocolGameWheelTest, LegacyMonkBonusFollowedByWorldTimeDeliversBothUpdates)
 {
     OutputMessage packet;
-    addMonkWheel(packet, 1513);
+    addLegacyMonkWheel(packet);
     addWorldTime(packet);
     parse(packet, 1513);
     checkMonkWheel();
