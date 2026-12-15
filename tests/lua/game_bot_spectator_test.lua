@@ -45,16 +45,18 @@ modules = {
     game_actionbar = {refresh = function() end},
     game_mainpanel = {getButton = function() return nil end},
 }
-setUpvalue(bot.refresh, 'enableButton', {setOn = function(_, value) enabled = value end})
+local button = {setOn = function(_, value) enabled = value end}
+setUpvalue(bot.refresh, 'enableButton', button)
 setUpvalue(bot.refresh, 'statusLabel', {
     setOn = function() end,
     setText = function(_, value) status = value end,
 })
-setUpvalue(bot.refresh, 'configList', {
+local config = {
     options = {{text = 'legacy'}},
-    setCurrentOption = function() end,
-    getCurrentOption = function() return {text = 'legacy'} end,
-})
+    setCurrentOption = function(self, text) self.current = {text = text} end,
+    getCurrentOption = function(self) return self.current end,
+}
+setUpvalue(bot.refresh, 'configList', config)
 bot.save = function() saves = saves + 1 end
 bot.clear = function() clears = clears + 1 end
 bot.loadConfigsList = function() loads = loads + 1 end
@@ -75,7 +77,7 @@ for i = 1, 100 do
     end
 end
 
-for _, account in ipairs({'@cast', '@CAST'}) do
+for _, account in ipairs({'@cast', '@CAST', '@livestream', '@LiveStream'}) do
     G = {account = account}
     bot.refresh()
     profiles.collectiveReload()
@@ -89,11 +91,45 @@ end
 G = {account = 'owner'}
 bot.refresh()
 assert(executions == 1 and enabled == true, 'normal owner must retain enabled automation')
-settings['Grizzle Alyronia_1500'].enabled = false
+local owner = settings['Grizzle Alyronia_1500']
+for _, preference in ipairs({true, false}) do
+    for _, account in ipairs({'@cast', '@livestream'}) do
+        owner.enabled = preference
+        G = {account = 'owner'}
+        bot.refresh()
+        -- The widgets survive logout. Exercise the handlers installed by the owner
+        -- both before the scheduled refresh and after a profile reload.
+        local click, selectConfig = button.onClick, config.onOptionChange
+        local previousRuns, previousWrites = executions, writes
+        G = {account = account}
+        click(button)
+        bot.refresh()
+        profiles.collectiveReload()
+        config:setCurrentOption('other')
+        selectConfig(config)
+        assert(writes == previousWrites, 'spectator controls must not write settings')
+        assert(owner.enabled == preference and owner.config == 'legacy', 'owner settings changed')
+        assert(executions == previousRuns and enabled == false, 'spectator controls started the bot')
+    end
+end
+
+G = {account = 'owner'}
+owner.enabled = false
+local beforeReturn = executions
 bot.refresh()
-assert(executions == 1 and enabled == false, 'user-disabled automation must stay disabled')
+assert(executions == beforeReturn and enabled == false, 'user-disabled automation must stay disabled')
+button:onClick()
+assert(executions == beforeReturn + 1 and owner.enabled and enabled, 'owner must be able to re-enable')
+config:setCurrentOption('other')
+config:onOptionChange()
+assert(owner.config == 'other' and writes == 4, 'owner controls must still save their choices')
+local beforeOffline = executions
 g_game.isOnline = function() return false end
 G = nil
+button:onClick()
+config:setCurrentOption('legacy')
+config:onOptionChange()
 bot.refresh()
-assert(executions == 1, 'offline refresh must remain inactive')
+assert(writes == 4 and owner.enabled and owner.config == 'other', 'offline controls changed settings')
+assert(executions == beforeOffline, 'offline refresh must remain inactive')
 print('PASS: spectator startup/profile callbacks stay available without executing scripts or changing owner settings')
