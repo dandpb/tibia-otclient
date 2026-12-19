@@ -157,6 +157,11 @@ function clear()
   end
 end
 
+local function isSpectator()
+  return type(G) == 'table' and type(G.account) == 'string'
+    and (G.account:lower() == '@cast' or G.account:lower() == '@livestream')
+end
+
 local function updateBotTabsHeight()
   botTabs:updateLayout()
   local layout = botTabs:getLayout()
@@ -210,9 +215,7 @@ end
 
 function refresh()
   if not g_game.isOnline() then return end
-  -- A public cast is a spectator session, not control of the character.
-  -- Keep the owner's saved configuration without loading local bot scripts.
-  if type(G) == 'table' and type(G.account) == 'string' and G.account:lower() == '@cast' then
+  if isSpectator() then
     clear()
     enableButton:setOn(false)
     statusLabel:setOn(true)
@@ -248,7 +251,9 @@ function refresh()
 
   enableButton:setOn(settings[index].enabled)
 
+  -- These widgets outlive the owner's session. Check the current account before writing.
   configList.onOptionChange = function(widget)
+    if not g_game.isOnline() or isSpectator() then return end
     settings[index].config = widget:getCurrentOption().text
     g_settings.setNode('bot', settings)
     g_settings.save()
@@ -256,6 +261,7 @@ function refresh()
   end
 
   enableButton.onClick = function(widget)
+    if not g_game.isOnline() or isSpectator() then return end
     settings[index].enabled = not settings[index].enabled
     g_settings.setNode('bot', settings)
     g_settings.save()
