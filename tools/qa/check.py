@@ -12,6 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 WHEEL = "ProtocolGameWheelTest.Canary1525WheelFollowedByWorldTimeDeliversBothUpdates"
 LUA_TESTS = {
+    "event_schedule_test.lua": "PASS: event schedule responses",
+    "cyclopedia_profile_test.lua": "PASS: Cyclopedia defence profile",
     "game_bot_spectator_test.lua": "PASS: spectator startup/profile callbacks",
     "wheel_points_tooltip_test.lua": "Wheel points tooltip tests passed",
 }

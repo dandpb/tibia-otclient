@@ -201,6 +201,7 @@ protected:
 
     friend class Game;
     friend class ProtocolGameWheelTest;
+    friend class ProtocolGameCyclopediaTest;
 
 public:
     void addPosition(const OutputMessagePtr& msg, const Position& position);

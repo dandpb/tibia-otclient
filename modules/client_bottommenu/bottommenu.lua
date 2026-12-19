@@ -156,7 +156,7 @@ end
 
 function setEventsSchedulerTimestamp(time)
     eventSchedulerTimestamp = time
-    calendarCurrentDate:setText(os.date("%Y-%m-%d, %H:%M CET", eventSchedulerTimestamp))
+    calendarCurrentDate:setText(time and os.date("%Y-%m-%d, %H:%M CET", time) or "")
 end
 
 function getCalendarEventWidgetByDay(day, month, year, weekOffset, forceLine)
@@ -298,6 +298,8 @@ function reloadEventsSchedulerCalender()
     table.insert(eventSchedulerYears, createCalendar(tonumber(os.date("%Y", os.time()))))
     table.insert(eventSchedulerYears, createCalendar(tonumber(os.date("%Y", os.time())) + 1))
 
+    activeScheduleEvent:clearEvents()
+    upcomingScheduleEvent:clearEvents()
     if eventSchedulerCalendar == nil or #eventSchedulerCalendar == 0 then
         return
     end
@@ -319,7 +321,6 @@ function reloadEventsSchedulerCalender()
         end
     end
 
-    activeScheduleEvent:clearEvents()
     local currentDay = getCalendarDays(os.time(), os.time())
     if #currentDay > 0 then
         for _, event in ipairs(currentDay[1]) do
@@ -327,7 +328,6 @@ function reloadEventsSchedulerCalender()
         end
     end
 
-    upcomingScheduleEvent:clearEvents()
     local nextDay = getCalendarDays(os.time() + 86400, os.time() + 86400)
     if #nextDay > 0 then
         for _, event in ipairs(nextDay[1]) do

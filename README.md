@@ -604,6 +604,12 @@ still uses `1500`. Use the [asset setup guide](docs/client-assets-auto-install.m
 and [Canary client guide](https://github.com/dandpb/canary-bots-with-cast/blob/main/deployment/client/README.md)
 to install assets and open `@cast` or `@livestream`.
 
+The preset opts into Canary's compact Cyclopedia defence packet with
+`canaryCyclopediaDefence = true`. For a custom Canary 15.25 endpoint, set this
+flag on its matching host and port in `Servers_init`. Other profiles keep the
+standard layout. The client treats an empty event schedule (`[]`) as an empty
+calendar with no update timestamp.
+
 The client can open the map without an OpenAL context. The
 [Windows build guide](<docs/building/windows-(cmake).md#audio-and-cast-smoke-test>)
 describes both audio checks.
