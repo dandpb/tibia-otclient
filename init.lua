@@ -68,6 +68,7 @@ if ENABLE_SERVERS then
         ["http://127.0.0.1:8080/login.php"] = {
             port = 8080,
             protocol = 1525,
+            canaryCyclopediaDefence = true,
             httpLogin = true,
             useAuthenticator = false
         },
