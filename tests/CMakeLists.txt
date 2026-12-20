@@ -65,7 +65,7 @@ add_subdirectory(stdext)
 add_subdirectory(otml)
 add_subdirectory(ui)
 
-otclient_add_gtest(otclient_protocol_wheel_tests protocol_wheel_test.cpp)
+otclient_add_gtest(otclient_protocol_wheel_tests protocol_wheel_test.cpp protocol_cyclopedia_test.cpp)
 if(TOGGLE_FRAMEWORK_PROTOBUF)
     target_compile_definitions(otclient_protocol_wheel_tests PRIVATE FRAMEWORK_PROTOBUF)
 endif()

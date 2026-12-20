@@ -66,6 +66,12 @@ local function onSessionKey(protocol, sessionKey)
 end
 
 local function onCharacterList(protocol, characters, account, otui)
+    -- Selecting another server with the same version does not reset features.
+    local server = Servers_init and Servers_init[G.host]
+    g_game.setFeature(GameCanaryCyclopediaDefence,
+        g_game.getClientVersion() == 1525 and server ~= nil and server.port == G.port and
+        server.canaryCyclopediaDefence == true)
+
     local httpLogin = enterGame:getChildById('httpLoginBox'):isChecked()
 
     -- Try add server to the server list
@@ -438,6 +444,30 @@ function EnterGame.postCacheInfo()
     }), onRecvInfo, false)
 end
 
+local function validEventSchedule(response)
+    local function validTime(value)
+        return type(value) == 'number' and value >= 0 and value <= 253402300799
+    end
+
+    local events = response.eventlist
+    if type(events) ~= 'table' or not validTime(response.lastupdatetimestamp) then
+        return false
+    end
+
+    local count = 0
+    for index, event in pairs(events) do
+        if type(index) ~= 'number' or index < 1 or index % 1 ~= 0 or index > #events or
+            type(event) ~= 'table' or type(event.name) ~= 'string' or
+            not validTime(event.startdate) or not validTime(event.enddate) or
+            event.startdate > event.enddate or type(event.colorlight) ~= 'string' or
+            type(event.colordark) ~= 'string' then
+            return false
+        end
+        count = count + 1
+    end
+    return count == #events
+end
+
 function EnterGame.postEventScheduler()
     local requestType = 'eventschedule'
     local onRecvInfo = function(message, err)
@@ -446,20 +476,25 @@ function EnterGame.postEventScheduler()
             return
         end
 
-        local jsonString = message:match("{.*}")
-        if not jsonString then
-            reportRequestWarning(requestType, "Invalid JSON response format")
+        -- Canary returns [] when events.xml is absent. There is no update time.
+        if type(message) == 'string' and message:match('^%s*%[%s*%]%s*$') then
+            modules.client_bottommenu.setEventsSchedulerTimestamp(nil)
+            modules.client_bottommenu.setEventsSchedulerCalender({})
             return
         end
 
-        local success, response = pcall(function() return json.decode(jsonString) end)
-        if not success or not response then
+        local success, response = pcall(json.decode, message)
+        if not success or type(response) ~= 'table' then
             reportRequestWarning(requestType, "Failed to parse JSON response")
             return
         end
 
         if response.errorMessage then
             reportRequestWarning(requestType, response.errorMessage, response.errorCode)
+            return
+        end
+        if not validEventSchedule(response) then
+            reportRequestWarning(requestType, "Invalid event schedule")
             return
         end
         modules.client_bottommenu.setEventsSchedulerTimestamp(response.lastupdatetimestamp)

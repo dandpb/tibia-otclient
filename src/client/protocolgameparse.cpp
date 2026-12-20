@@ -6166,14 +6166,17 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             data.defenseSkillType = msg->getU8();
             data.shieldingSkill = msg->getU16();
             data.defenseWheel = msg->getU16();
-            msg->getU16(); // unused
+            // Canary 15.25 goes straight to mitigation, then to the resistance count.
+            const bool canaryDefence = g_game.getFeature(Otc::GameCanaryCyclopediaDefence);
+            if (!canaryDefence)
+                msg->getU16(); // Reserved by the standard layout
 
             data.mitigation = msg->getDouble();
             data.mitigationBase = msg->getDouble();
             data.mitigationEquipment = msg->getDouble();
             data.mitigationShield = msg->getDouble();
             data.mitigationWheel = msg->getDouble();
-            data.mitigationCombatTactics = msg->getDouble();
+            data.mitigationCombatTactics = canaryDefence ? 0.0 : msg->getDouble();
             const uint8_t combatsCount = msg->getU8();
             for (int i = 0; i < combatsCount; ++i) {
                 uint8_t elementType = msg->getU8();
