@@ -444,6 +444,30 @@ function EnterGame.postCacheInfo()
     }), onRecvInfo, false)
 end
 
+local function validEventSchedule(response)
+    local function validTime(value)
+        return type(value) == 'number' and value >= 0 and value <= 253402300799
+    end
+
+    local events = response.eventlist
+    if type(events) ~= 'table' or not validTime(response.lastupdatetimestamp) then
+        return false
+    end
+
+    local count = 0
+    for index, event in pairs(events) do
+        if type(index) ~= 'number' or index < 1 or index % 1 ~= 0 or index > #events or
+            type(event) ~= 'table' or type(event.name) ~= 'string' or
+            not validTime(event.startdate) or not validTime(event.enddate) or
+            event.startdate > event.enddate or type(event.colorlight) ~= 'string' or
+            type(event.colordark) ~= 'string' then
+            return false
+        end
+        count = count + 1
+    end
+    return count == #events
+end
+
 function EnterGame.postEventScheduler()
     local requestType = 'eventschedule'
     local onRecvInfo = function(message, err)
@@ -469,7 +493,7 @@ function EnterGame.postEventScheduler()
             reportRequestWarning(requestType, response.errorMessage, response.errorCode)
             return
         end
-        if type(response.eventlist) ~= 'table' or type(response.lastupdatetimestamp) ~= 'number' then
+        if not validEventSchedule(response) then
             reportRequestWarning(requestType, "Invalid event schedule")
             return
         end
