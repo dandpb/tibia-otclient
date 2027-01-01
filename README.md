@@ -517,6 +517,32 @@ If you are interested in compiling this project, visit the **[Wiki](https://gith
 For content-addressed vcpkg reuse across CMake presets, Visual Studio Solutions,
 worktrees, and compatible forks, see the [shared build cache guide](docs/development/shared-build-cache.md).
 
+### Local QA
+
+In an activated Python 3.10+ virtual environment, run these commands from
+the repository root to check the client QA tools and agent hooks.
+
+```sh
+python -m pip install -r requirements.txt
+python -m pytest
+ruff check tools/qa
+ruff format --check tools/qa
+mypy
+```
+
+Run `pre-commit install` to enable the optional staged checks in a local
+clone. Keep the environment active when committing. The hooks check staged
+whitespace and conflict markers, lint changed QA scripts and run the offline
+tests for affected tooling. The Python tests simulate agent events and CI
+results. See the [QA guide](docs/qa.md) for Lua and native coverage.
+
+Use the [otclient-qa skill](.agents/skills/otclient-qa/SKILL.md) or the
+Copilot prompt `/check-otclient` to select those checks for a change.
+The [Copilot hooks](.github/hooks/otclient.json) ask before direct hard resets
+and forced Git cleans. They flag possible indentation issues in OTUI edits.
+The Claude Code subagent `otclient-protocol-reviewer` reviews packet boundaries
+and checks whether the tests exercise them.
+
 ---
 
 ## <a id="docker"></a>🐳 Docker
