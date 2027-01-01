@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "matcher": "bash|powershell",
+        "bash": "python3 -B tools/qa/agent_hook.py pre",
+        "powershell": "python -B tools/qa/agent_hook.py pre",
+        "cwd": ".",
+        "timeoutSec": 5
+      }
+    ],
+    "postToolUse": [
+      {
+        "type": "command",
+        "matcher": "create|edit|str_replace_editor",
+        "bash": "python3 -B tools/qa/agent_hook.py post",
+        "powershell": "python -B tools/qa/agent_hook.py post",
+        "cwd": ".",
+        "timeoutSec": 5
+      }
+    ]
+  }
+}
